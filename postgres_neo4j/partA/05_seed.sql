@@ -147,3 +147,14 @@ WHERE (cm.id_conteneur + cm.id_mission) % 23 = 0;
 
 REFRESH MATERIALIZED VIEW mv_frais_par_port;
 ANALYZE;
+
+-- Statuts realistes : 5 missions futures planifiees (sans conteneurs ni reservation)
+INSERT INTO mission (id_vehicule, id_capitaine, id_port_depart, id_port_arrivee,
+                     date_depart, date_arrivee_prevue, statut)
+SELECT i, i, 9, 1 + i, timestamptz '2027-02-01 08:00+01' + i * interval '1 day',
+       timestamptz '2027-02-02 18:00+01' + i * interval '1 day', 'planifiee'
+FROM generate_series(1,5) i;
+-- Les conteneurs non conformes sont bloques en inspection
+UPDATE conteneur SET statut = 'en_inspection'
+WHERE id_conteneur IN (SELECT id_conteneur FROM inspection_douane WHERE resultat = 'non_conforme');
+ANALYZE;
