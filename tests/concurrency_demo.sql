@@ -1,4 +1,6 @@
 \echo 'Terminal 1 :'
+\echo 'DELETE FROM reservation_quai WHERE date_debut >= ''2031-07-01'';'
+\echo ''
 \echo 'BEGIN;'
 \echo 'CALL reserver_quai(5, 1, ''2031-07-01 08:00+01'', ''2031-07-02 08:00+01'');'
 \echo 'COMMIT;'
