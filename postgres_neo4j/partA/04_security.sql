@@ -13,6 +13,10 @@ ALTER ROLE admin_port CREATEROLE;
 -- Deux comptes de demonstration, un par compagnie (testes avec SET ROLE)
 GRANT armateur TO armateur_atlas, armateur_tassili;
 
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;
+REVOKE EXECUTE ON ALL ROUTINES IN SCHEMA public FROM PUBLIC;
+
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO agent_douane, logisticien;
 GRANT INSERT ON inspection_douane TO agent_douane;
 GRANT INSERT, UPDATE ON mission, reservation_quai, conteneur_mission TO logisticien;
@@ -22,6 +26,11 @@ GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO logisticien, agent_douane;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO admin_port;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO admin_port;  -- sinon pas d'INSERT de navire
 GRANT CREATE ON SCHEMA public TO admin_port;
+GRANT EXECUTE ON FUNCTION vehicule_existe(int),
+                          quai_disponible(int, timestamptz, timestamptz)
+  TO admin_port, logisticien;
+GRANT EXECUTE ON PROCEDURE reserver_quai(int, int, timestamptz, timestamptz)
+  TO admin_port, logisticien;
 GRANT SELECT ON conteneur, proprietaire TO armateur;
 GRANT SELECT ON v_manifeste, mv_frais_par_port TO agent_douane, logisticien, admin_port;
 

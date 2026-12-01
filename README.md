@@ -96,31 +96,27 @@ port-polyglot-capstone/
 
 The sample port names refer to real locations, but their capacities and coordinates are illustrative. Vessels, owners, containers, and missions are fictional demonstration records. The mission tables provide the route history used to build the Neo4j graph.
 
-Start PostgreSQL and Neo4j:
+From the repository root, with Docker Desktop running, start and build both components:
 
 ```powershell
-docker compose --profile sql --profile graph up -d
+powershell -ExecutionPolicy Bypass -File .\postgres_neo4j\run_a_b.ps1
 ```
 
-On a new database, the SQL files in `postgres/initdb` run automatically. For an existing database, apply the migration, then create the roles and sample records:
+The script starts PostgreSQL and Neo4j, rebuilds only the `port_capstone` database, applies the schema, views, roles and seed data, runs the SQL tests, exports CSV files, and loads the Neo4j graph. On the first start with an empty PostgreSQL volume, `postgres/initdb/10_port_capstone.sh` also initializes the database and runs the same tests.
+
+To remove all data in the PostgreSQL and Neo4j volumes before a clean rebuild, run this destructive command from the repository root, then run the PowerShell script above:
 
 ```powershell
-docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d advdb -f /docker-entrypoint-initdb.d/02_mission_schema.sql
-docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d advdb -f /workspace/scripts/02_roles.sql
-docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d advdb -f /workspace/scripts/generate_data.sql
+docker compose --profile sql --profile graph down -v
 ```
 
-Export the PostgreSQL records to the shared `neo4j/csv` folder, then create graph constraints and import the CSV files:
+The SQL test script checks `v_manifeste`, refreshes `mv_frais_par_port` and compares its total with the source table. It also uses `SET ROLE` to verify the agent and logistics permissions, owner-level row security, and denied access. To rerun it manually:
 
 ```powershell
-docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d advdb -f /workspace/scripts/export_neo4j.sql
-docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw -f /workspace/neo4j-scripts/01_constraints.cypher
-docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw -f /workspace/neo4j-scripts/02_load.cypher
+docker compose --profile sql --profile graph exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /postgres_neo4j/partA/06_tests.sql
 ```
 
-Open [Neo4j Browser](http://localhost:7474) and run `MATCH (c:Conteneur)-[:A_VISITE]->(p:Port) RETURN c.code_iso, p.nom`. The scripts use `MERGE`/conflict handling so the role and sample-data commands can be rerun safely.
-
-The roles are non-login permission groups. For a local permissions demo, connect as `student` and use `SET ROLE admin_port`, `SET ROLE agent_douane`, or `SET ROLE logisticien`. Do not use the example passwords outside this local exercise.
+The roles are non-login permission groups. In a local `psql` session connected as `student`, try `SET ROLE armateur_atlas; SELECT DISTINCT id_proprietaire FROM conteneur;` to see row-level filtering, or `SET ROLE armateur_atlas; SELECT * FROM mission;` to verify access is denied. Use `RESET ROLE` between examples. The demo credentials in `docker-compose.yml` are for local coursework only.
 
 
 ### 3.4 Daily Git workflow (everyone)
@@ -131,9 +127,11 @@ git checkout -b feat/a-schema                 # one branch per task
 git add postgres/initdb/01_schema.sql
 git commit -m "A: add port, quai, conteneur tables with constraints"
 git push -u origin feat/a-schema
-```:Mission)-[:A_UTILISE]->(n:Navire)
+```
 
-# Parts A + B: how to run
+# Parts A + B: old notes (use the current instructions above)
+
+<!--
 
 Put the `part_ab` folder next to `docker-compose.yml` (port-polyglot-capstone/part_ab).
 It does not overwrite your existing files.
@@ -185,3 +183,4 @@ A_UTILISE / A_PARTI_DE / A_ARRIVE_A 1000 each.
 
 ## Not included yet (Part C)
 The Q1, Q2 and Q3 indexes are deliberately absent: measure with EXPLAIN (ANALYZE, BUFFERS) first.
+-->

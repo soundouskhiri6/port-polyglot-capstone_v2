@@ -31,7 +31,7 @@ DZCU0000030,11,true,-18.00,au_port
 DZCU0000031,12,false,,au_port
 DZCU0000032,13,false,,au_port
 DZCU0000033,14,false,,au_port
-DZCU0000034,15,false,,au_port
+DZCU0000034,15,false,,en_inspection
 DZCU0000035,16,true,4.00,au_port
 DZCU0000036,17,false,,au_port
 DZCU0000037,18,false,,au_port
@@ -82,7 +82,7 @@ DZCU0000081,2,false,,au_port
 DZCU0000082,3,false,,au_port
 DZCU0000083,4,false,,au_port
 DZCU0000084,5,false,,au_port
-DZCU0000085,6,true,-5.00,au_port
+DZCU0000085,6,true,-5.00,en_inspection
 DZCU0000086,7,false,,au_port
 DZCU0000087,8,false,,au_port
 DZCU0000088,9,false,,au_port
@@ -286,7 +286,7 @@ DZCU0000285,6,true,-18.00,au_port
 DZCU0000286,7,false,,au_port
 DZCU0000287,8,false,,au_port
 DZCU0000288,9,false,,au_port
-DZCU0000289,10,false,,au_port
+DZCU0000289,10,false,,en_inspection
 DZCU0000290,11,true,4.00,au_port
 DZCU0000291,12,false,,au_port
 DZCU0000292,13,false,,au_port
@@ -456,7 +456,7 @@ DZCU0000455,16,true,4.00,au_port
 DZCU0000456,17,false,,au_port
 DZCU0000457,18,false,,au_port
 DZCU0000458,19,false,,au_port
-DZCU0000459,20,false,,au_port
+DZCU0000459,20,false,,en_inspection
 DZCU0000460,1,true,-5.00,au_port
 DZCU0000461,2,false,,au_port
 DZCU0000462,3,false,,au_port
@@ -524,7 +524,7 @@ DZCU0000523,4,false,,au_port
 DZCU0000524,5,false,,au_port
 DZCU0000525,6,true,-18.00,au_port
 DZCU0000526,7,false,,au_port
-DZCU0000527,8,false,,au_port
+DZCU0000527,8,false,,en_inspection
 DZCU0000528,9,false,,au_port
 DZCU0000529,10,false,,au_port
 DZCU0000530,11,true,4.00,au_port
@@ -609,7 +609,7 @@ DZCU0000608,9,false,,au_port
 DZCU0000609,10,false,,au_port
 DZCU0000610,11,true,-5.00,au_port
 DZCU0000611,12,false,,au_port
-DZCU0000612,13,false,,au_port
+DZCU0000612,13,false,,en_inspection
 DZCU0000613,14,false,,au_port
 DZCU0000614,15,false,,au_port
 DZCU0000615,16,true,-18.00,au_port
@@ -643,7 +643,7 @@ DZCU0000642,3,false,,au_port
 DZCU0000643,4,false,,au_port
 DZCU0000644,5,false,,au_port
 DZCU0000645,6,true,-18.00,au_port
-DZCU0000646,7,false,,au_port
+DZCU0000646,7,false,,en_inspection
 DZCU0000647,8,false,,au_port
 DZCU0000648,9,false,,au_port
 DZCU0000649,10,false,,au_port
@@ -694,7 +694,7 @@ DZCU0000693,14,false,,au_port
 DZCU0000694,15,false,,au_port
 DZCU0000695,16,true,4.00,au_port
 DZCU0000696,17,false,,au_port
-DZCU0000697,18,false,,au_port
+DZCU0000697,18,false,,en_inspection
 DZCU0000698,19,false,,au_port
 DZCU0000699,20,false,,au_port
 DZCU0000700,1,true,-5.00,au_port
@@ -847,7 +847,7 @@ DZCU0000846,7,false,,au_port
 DZCU0000847,8,false,,au_port
 DZCU0000848,9,false,,au_port
 DZCU0000849,10,false,,au_port
-DZCU0000850,11,true,-5.00,au_port
+DZCU0000850,11,true,-5.00,en_inspection
 DZCU0000851,12,false,,au_port
 DZCU0000852,13,false,,au_port
 DZCU0000853,14,false,,au_port
@@ -881,7 +881,7 @@ DZCU0000880,1,true,-5.00,au_port
 DZCU0000881,2,false,,au_port
 DZCU0000882,3,false,,au_port
 DZCU0000883,4,false,,au_port
-DZCU0000884,5,false,,au_port
+DZCU0000884,5,false,,en_inspection
 DZCU0000885,6,true,-18.00,au_port
 DZCU0000886,7,false,,au_port
 DZCU0000887,8,false,,au_port
@@ -915,7 +915,7 @@ DZCU0000914,15,false,,au_port
 DZCU0000915,16,true,-18.00,au_port
 DZCU0000916,17,false,,au_port
 DZCU0000917,18,false,,au_port
-DZCU0000918,19,false,,au_port
+DZCU0000918,19,false,,en_inspection
 DZCU0000919,20,false,,au_port
 DZCU0000920,1,true,4.00,au_port
 DZCU0000921,2,false,,au_port
@@ -1068,7 +1068,7 @@ DZCU0001067,8,false,,au_port
 DZCU0001068,9,false,,au_port
 DZCU0001069,10,false,,au_port
 DZCU0001070,11,true,4.00,au_port
-DZCU0001071,12,false,,au_port
+DZCU0001071,12,false,,en_inspection
 DZCU0001072,13,false,,au_port
 DZCU0001073,14,false,,au_port
 DZCU0001074,15,false,,au_port
@@ -1085,7 +1085,7 @@ DZCU0001084,5,false,,au_port
 DZCU0001085,6,true,4.00,au_port
 DZCU0001086,7,false,,au_port
 DZCU0001087,8,false,,au_port
-DZCU0001088,9,false,,au_port
+DZCU0001088,9,false,,en_inspection
 DZCU0001089,10,false,,au_port
 DZCU0001090,11,true,-5.00,au_port
 DZCU0001091,12,false,,au_port
@@ -1238,7 +1238,7 @@ DZCU0001237,18,false,,au_port
 DZCU0001238,19,false,,au_port
 DZCU0001239,20,false,,au_port
 DZCU0001240,1,true,-5.00,au_port
-DZCU0001241,2,false,,au_port
+DZCU0001241,2,false,,en_inspection
 DZCU0001242,3,false,,au_port
 DZCU0001243,4,false,,au_port
 DZCU0001244,5,false,,au_port
@@ -1340,7 +1340,7 @@ DZCU0001339,20,false,,au_port
 DZCU0001340,1,true,4.00,au_port
 DZCU0001341,2,false,,au_port
 DZCU0001342,3,false,,au_port
-DZCU0001343,4,false,,au_port
+DZCU0001343,4,false,,en_inspection
 DZCU0001344,5,false,,au_port
 DZCU0001345,6,true,-5.00,au_port
 DZCU0001346,7,false,,au_port
@@ -1357,7 +1357,7 @@ DZCU0001356,17,false,,au_port
 DZCU0001357,18,false,,au_port
 DZCU0001358,19,false,,au_port
 DZCU0001359,20,false,,au_port
-DZCU0001360,1,true,-5.00,au_port
+DZCU0001360,1,true,-5.00,en_inspection
 DZCU0001361,2,false,,au_port
 DZCU0001362,3,false,,au_port
 DZCU0001363,4,false,,au_port
@@ -1544,7 +1544,7 @@ DZCU0001543,4,false,,au_port
 DZCU0001544,5,false,,au_port
 DZCU0001545,6,true,-18.00,au_port
 DZCU0001546,7,false,,au_port
-DZCU0001547,8,false,,au_port
+DZCU0001547,8,false,,en_inspection
 DZCU0001548,9,false,,au_port
 DZCU0001549,10,false,,au_port
 DZCU0001550,11,true,4.00,au_port
@@ -1578,7 +1578,7 @@ DZCU0001577,18,false,,au_port
 DZCU0001578,19,false,,au_port
 DZCU0001579,20,false,,au_port
 DZCU0001580,1,true,4.00,au_port
-DZCU0001581,2,false,,au_port
+DZCU0001581,2,false,,en_inspection
 DZCU0001582,3,false,,au_port
 DZCU0001583,4,false,,au_port
 DZCU0001584,5,false,,au_port
@@ -1646,7 +1646,7 @@ DZCU0001645,6,true,-5.00,au_port
 DZCU0001646,7,false,,au_port
 DZCU0001647,8,false,,au_port
 DZCU0001648,9,false,,au_port
-DZCU0001649,10,false,,au_port
+DZCU0001649,10,false,,en_inspection
 DZCU0001650,11,true,-18.00,au_port
 DZCU0001651,12,false,,au_port
 DZCU0001652,13,false,,au_port
@@ -1680,7 +1680,7 @@ DZCU0001679,20,false,,au_port
 DZCU0001680,1,true,-18.00,au_port
 DZCU0001681,2,false,,au_port
 DZCU0001682,3,false,,au_port
-DZCU0001683,4,false,,au_port
+DZCU0001683,4,false,,en_inspection
 DZCU0001684,5,false,,au_port
 DZCU0001685,6,true,4.00,au_port
 DZCU0001686,7,false,,au_port
@@ -1697,7 +1697,7 @@ DZCU0001696,17,false,,au_port
 DZCU0001697,18,false,,au_port
 DZCU0001698,19,false,,au_port
 DZCU0001699,20,false,,au_port
-DZCU0001700,1,true,4.00,au_port
+DZCU0001700,1,true,4.00,en_inspection
 DZCU0001701,2,false,,au_port
 DZCU0001702,3,false,,au_port
 DZCU0001703,4,false,,au_port

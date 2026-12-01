@@ -129,17 +129,3 @@ DROP TRIGGER IF EXISTS tr_verifier_conteneur_mission ON conteneur_mission;
 CREATE TRIGGER tr_verifier_conteneur_mission
 BEFORE INSERT OR UPDATE ON conteneur_mission
 FOR EACH ROW EXECUTE FUNCTION verifier_conteneur_mission();
-
-CREATE MATERIALIZED VIEW mv_frais_par_port AS
-SELECT p.id_port,
-       p.nom AS nom_port,
-       COUNT(r.id_reservation) AS nombre_reservations,
-       COALESCE(SUM(f.montant_dzd), 0)::numeric(14,2) AS total_frais_dzd
-FROM port p
-JOIN quai q ON q.id_port = p.id_port
-JOIN reservation_quai r ON r.id_quai = q.id_quai
-LEFT JOIN frais_portuaire f ON f.id_reservation = r.id_reservation
-GROUP BY p.id_port, p.nom
-WITH NO DATA;
-
-CREATE UNIQUE INDEX mv_frais_par_port_id_port ON mv_frais_par_port(id_port);

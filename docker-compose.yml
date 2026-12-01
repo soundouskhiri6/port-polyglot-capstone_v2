@@ -40,6 +40,7 @@ services:
       # Any .sql / .sh dropped in this folder runs ONCE on first startup.
       # Chapter seed schemas will live here.
       - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ./postgres_neo4j:/postgres_neo4j:ro
       - ./scripts:/workspace/scripts:ro
       - ./neo4j/csv:/exports
     healthcheck:
