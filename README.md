@@ -110,12 +110,12 @@ docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d advdb -f /
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d advdb -f /workspace/scripts/generate_data.sql
 ```
 
-Export the PostgreSQL records to the shared `neo4j/import` folder, then create graph constraints and import the CSV files:
+Export the PostgreSQL records to the shared `neo4j/csv` folder, then create graph constraints and import the CSV files:
 
 ```powershell
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d advdb -f /workspace/scripts/export_neo4j.sql
-docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw -f /var/lib/neo4j/import/01_constraints.cypher
-docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw -f /var/lib/neo4j/import/import_to_neo4j.cypher
+docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw -f /workspace/neo4j-scripts/01_constraints.cypher
+docker compose exec -T neo4j cypher-shell -u neo4j -p studentpw -f /workspace/neo4j-scripts/02_load.cypher
 ```
 
 Open [Neo4j Browser](http://localhost:7474) and run `MATCH (c:Conteneur)-[:A_VISITE]->(p:Port) RETURN c.code_iso, p.nom`. The scripts use `MERGE`/conflict handling so the role and sample-data commands can be rerun safely.
