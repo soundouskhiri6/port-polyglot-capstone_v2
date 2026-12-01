@@ -1,0 +1,8 @@
+\echo 'Terminal 1 :'
+\echo 'BEGIN;'
+\echo 'CALL reserver_quai(5, 1, ''2031-07-01 08:00+01'', ''2031-07-02 08:00+01'');'
+\echo 'COMMIT;'
+\echo ''
+\echo 'Terminal 2 :'
+\echo 'BEGIN;'
+\echo 'CALL reserver_quai(5, 1, ''2031-07-01 08:00+01'', ''2031-07-02 08:00+01'');'
