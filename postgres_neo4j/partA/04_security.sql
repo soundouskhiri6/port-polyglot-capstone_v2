@@ -26,8 +26,10 @@ GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO logisticien, agent_douane;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO admin_port;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO admin_port;  -- sinon pas d'INSERT de navire
 GRANT CREATE ON SCHEMA public TO admin_port;
-GRANT EXECUTE ON FUNCTION vehicule_existe(int),
-                          quai_disponible(int, timestamptz, timestamptz)
+GRANT EXECUTE ON FUNCTION vehicule_disponible(int, timestamptz, timestamptz, int),
+                          vehicule_capacite_disponible(int, timestamptz, timestamptz),
+                          quai_disponible(int, timestamptz, timestamptz),
+                          mission_peut_charger_conteneur(int, int)
   TO admin_port, logisticien;
 GRANT EXECUTE ON PROCEDURE reserver_quai(int, int, timestamptz, timestamptz)
   TO admin_port, logisticien;

@@ -35,13 +35,13 @@ MATCH (c:Conteneur {code_iso: code})<-[:A_TRANSPORTE]-(m:Mission)-[:A_UTILISE]->
 RETURN m.id_mission, n.nom, o.nom_compagnie
 ORDER BY m.id_mission;
 
-// 6. Containers seen at monitored ports
-MATCH (c:Conteneur)-[:A_VISITE]->(p:Port {sous_surveillance: true})
-WITH c, collect(DISTINCT p.nom) AS ports_surveilles
+// 6. Containers that visited ports offering customs services
+MATCH (c:Conteneur)-[:A_VISITE]->(p:Port {has_customs_service: true})
+WITH c, collect(DISTINCT p.nom) AS ports_avec_douane
 OPTIONAL MATCH (c)<-[:A_TRANSPORTE]-(:Mission)-[:A_TRANSPORTE]->(autre:Conteneur)
 WHERE autre <> c
 RETURN c.code_iso,
-       ports_surveilles,
+       ports_avec_douane,
        count(DISTINCT autre) AS contacts_directs
 ORDER BY contacts_directs DESC, c.code_iso
 LIMIT 20;

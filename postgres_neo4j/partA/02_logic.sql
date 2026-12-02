@@ -1,15 +1,52 @@
 -- Composant A : logique PL/pgSQL, declencheurs et procedure de reservation
 
-CREATE OR REPLACE FUNCTION vehicule_existe(p_id_vehicule int)
-RETURNS boolean
+CREATE OR REPLACE FUNCTION vehicule_disponible(
+  p_id_vehicule int,
+  p_debut timestamptz,
+  p_fin timestamptz,
+  p_id_mission_exclue int DEFAULT NULL
+) RETURNS boolean
 LANGUAGE sql
 STABLE
 AS $$
-  SELECT EXISTS (
-    SELECT 1
-    FROM vehicule_transport
-    WHERE id_vehicule = p_id_vehicule
-  );
+  SELECT p_debut IS NOT NULL
+     AND p_fin IS NOT NULL
+     AND p_fin > p_debut
+     AND EXISTS (
+       SELECT 1
+       -- No ONLY: PostgreSQL includes inherited vehicle subtypes.
+       FROM vehicule_transport
+       WHERE id_vehicule = p_id_vehicule
+     )
+     AND NOT EXISTS (
+       SELECT 1
+       FROM mission m
+       WHERE m.id_vehicule = p_id_vehicule
+         AND m.statut <> 'annulee'
+         AND (p_id_mission_exclue IS NULL OR m.id_mission <> p_id_mission_exclue)
+         AND tstzrange(
+               m.date_depart,
+               COALESCE(m.date_arrivee_reelle, m.date_arrivee_prevue),
+               '[)'
+             ) && tstzrange(p_debut, p_fin, '[)')
+     );
+$$;
+
+CREATE OR REPLACE FUNCTION vehicule_capacite_disponible(
+  p_id_conteneur int,
+  p_debut timestamptz,
+  p_fin timestamptz
+) RETURNS int
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT v.id_vehicule
+  FROM vehicule_transport v
+  JOIN conteneur c ON c.id_conteneur = p_id_conteneur
+  WHERE v.capacite_tonnes * 1000 >= c.poids_actuel_kg
+    AND vehicule_disponible(v.id_vehicule, p_debut, p_fin)
+  ORDER BY v.capacite_tonnes * 1000 - c.poids_actuel_kg, v.id_vehicule
+  LIMIT 1;
 $$;
 
 CREATE OR REPLACE FUNCTION verifier_vehicule_mission()
@@ -17,17 +54,40 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
-  IF NOT vehicule_existe(NEW.id_vehicule) THEN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM vehicule_transport
+    WHERE id_vehicule = NEW.id_vehicule
+  ) THEN
     RAISE EXCEPTION 'Vehicule % inexistant', NEW.id_vehicule
       USING ERRCODE = '23503';
   END IF;
+
+  IF NEW.date_arrivee_prevue <= NEW.date_depart
+     OR (NEW.date_arrivee_reelle IS NOT NULL
+         AND NEW.date_arrivee_reelle <= NEW.date_depart) THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.statut <> 'annulee'
+     AND NOT vehicule_disponible(
+       NEW.id_vehicule,
+       NEW.date_depart,
+       COALESCE(NEW.date_arrivee_reelle, NEW.date_arrivee_prevue),
+       NEW.id_mission
+     ) THEN
+    RAISE EXCEPTION 'Vehicule % indisponible sur la periode demandee', NEW.id_vehicule
+      USING ERRCODE = '23P01';
+  END IF;
+
   RETURN NEW;
 END;
 $$;
 
+DROP FUNCTION IF EXISTS vehicule_existe(int);
 DROP TRIGGER IF EXISTS tr_verifier_vehicule_mission ON mission;
 CREATE TRIGGER tr_verifier_vehicule_mission
-BEFORE INSERT OR UPDATE OF id_vehicule ON mission
+BEFORE INSERT OR UPDATE ON mission
 FOR EACH ROW EXECUTE FUNCTION verifier_vehicule_mission();
 
 CREATE OR REPLACE FUNCTION quai_disponible(
@@ -45,6 +105,66 @@ AS $$
       AND statut = 'confirmee'
       AND tstzrange(date_debut, date_fin) && tstzrange(p_debut, p_fin)
   );
+$$;
+
+CREATE OR REPLACE FUNCTION mission_peut_charger_conteneur(
+  p_id_mission int,
+  p_id_conteneur int
+) RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+  v_id_vehicule int;
+  v_capacite_kg numeric;
+  v_poids_conteneur numeric;
+  v_poids_charge numeric;
+BEGIN
+  SELECT id_vehicule
+  INTO v_id_vehicule
+  FROM mission
+  WHERE id_mission = p_id_mission;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Mission % inexistante', p_id_mission
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT capacite_tonnes * 1000
+  INTO v_capacite_kg
+  FROM vehicule_transport
+  WHERE id_vehicule = v_id_vehicule;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Vehicule % de la mission % inexistant',
+      v_id_vehicule, p_id_mission
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT poids_actuel_kg
+  INTO v_poids_conteneur
+  FROM conteneur
+  WHERE id_conteneur = p_id_conteneur;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Conteneur % inexistant', p_id_conteneur
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM conteneur_mission
+    WHERE id_mission = p_id_mission
+      AND id_conteneur = p_id_conteneur
+  ) THEN
+    RETURN false;
+  END IF;
+
+  SELECT COALESCE(sum(COALESCE(cm.poids_verifie_kg, c.poids_actuel_kg)), 0)
+  INTO v_poids_charge
+  FROM conteneur_mission cm
+  JOIN conteneur c USING (id_conteneur)
+  WHERE cm.id_mission = p_id_mission;
+
+  RETURN v_poids_charge + v_poids_conteneur <= v_capacite_kg;
+END;
 $$;
 
 CREATE OR REPLACE PROCEDURE reserver_quai(
@@ -82,8 +202,9 @@ BEGIN
       p_id_quai, p_id_mission;
   END IF;
 
-  -- Verrouille tout le creneau logique pour ce quai dans la transaction courante.
-  -- Le deuxieme appel attend, puis re-verifie au lieu d'ecrire un doublon.
+  -- Prevents check-then-insert double booking under READ COMMITTED:
+  -- calls for this quay serialize, and the second call rechecks after the lock.
+  -- pas_de_chevauchement also rejects overlapping inserts that bypass this procedure.
   PERFORM pg_advisory_xact_lock(p_id_quai);
 
   IF NOT quai_disponible(p_id_quai, p_debut, p_fin) THEN
@@ -94,6 +215,26 @@ BEGIN
   VALUES (p_id_quai, p_id_mission, p_debut, p_fin);
 END;
 $$;
+
+CREATE OR REPLACE FUNCTION verifier_temperature_reefer()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF NEW.is_frigorifique
+     AND NEW.temp_cible IS NOT NULL
+     AND NEW.temp_cible NOT BETWEEN -30 AND 30 THEN
+    RAISE EXCEPTION 'Temperature cible reefer hors plage autorisee (-30 a 30 C)'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS tr_verifier_temperature_reefer ON conteneur;
+CREATE TRIGGER tr_verifier_temperature_reefer
+BEFORE INSERT OR UPDATE OF is_frigorifique, temp_cible ON conteneur
+FOR EACH ROW EXECUTE FUNCTION verifier_temperature_reefer();
 
 CREATE OR REPLACE FUNCTION verifier_conteneur_mission()
 RETURNS trigger

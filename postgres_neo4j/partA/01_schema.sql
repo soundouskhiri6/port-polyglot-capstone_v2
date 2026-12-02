@@ -98,7 +98,17 @@ CREATE TABLE mission (
     CHECK (statut IN ('planifiee','en_cours','terminee','annulee')),
   CHECK (id_port_depart <> id_port_arrivee),
   CHECK (date_arrivee_prevue > date_depart),
-  CHECK (date_arrivee_reelle > date_depart)
+  CHECK (date_arrivee_reelle > date_depart),
+  CONSTRAINT pas_de_chevauchement_mission_vehicule
+    EXCLUDE USING gist (
+      id_vehicule WITH =,
+      (tstzrange(
+        date_depart,
+        COALESCE(date_arrivee_reelle, date_arrivee_prevue),
+        '[)'
+      )) WITH &&
+    )
+    WHERE (statut <> 'annulee')
 );
 
 CREATE TABLE conteneur_mission (

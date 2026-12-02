@@ -1,6 +1,8 @@
 LOAD CSV WITH HEADERS FROM 'file:///ports.csv' AS row
 MERGE (p:Port {id_port: toInteger(row.id_port)})
-SET p.nom = row.nom, p.ville = row.ville;
+SET p.nom = row.nom,
+    p.ville = row.ville,
+    p.has_customs_service = toBoolean(row.has_customs_service);
 
 LOAD CSV WITH HEADERS FROM 'file:///proprietaires.csv' AS row
 MERGE (o:Proprietaire {id_proprietaire: toInteger(row.id_proprietaire)})

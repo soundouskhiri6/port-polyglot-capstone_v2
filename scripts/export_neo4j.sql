@@ -1,6 +1,6 @@
 -- PostgreSQL -> CSV. PostgreSQL remains the source of truth.
 -- Files go to neo4j/csv, also mounted as Neo4j's import directory.
-\copy (SELECT id_port, nom, ville FROM port ORDER BY id_port) TO '/exports/ports.csv' WITH (FORMAT csv, HEADER)
+\copy (SELECT id_port, nom, ville, ('douane' = ANY(services_disponibles)) AS has_customs_service FROM port ORDER BY id_port) TO '/exports/ports.csv' WITH (FORMAT csv, HEADER)
 \copy (SELECT id_proprietaire, nom_compagnie, pays, code_compagnie FROM proprietaire ORDER BY id_proprietaire) TO '/exports/proprietaires.csv' WITH (FORMAT csv, HEADER)
 \copy (SELECT id_vehicule, nom, immatriculation, tableoid::regclass::text AS type_navire FROM vehicule_transport ORDER BY id_vehicule) TO '/exports/navires.csv' WITH (FORMAT csv, HEADER)
 \copy (SELECT code_iso, id_proprietaire, is_frigorifique::text AS is_frigorifique, temp_cible, statut FROM conteneur ORDER BY code_iso) TO '/exports/conteneurs.csv' WITH (FORMAT csv, HEADER)
