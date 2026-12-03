@@ -1,13 +1,13 @@
-id_port,nom,ville
-1,Port de Djen Djen,Jijel
-2,Port de Skikda,Skikda
-3,Port d'Alger,Alger
-4,Port d'Oran,Oran
-5,Port de Béjaïa,Béjaïa
-6,Port d'Annaba,Annaba
-7,Port de Mostaganem,Mostaganem
-8,Port de Ghazaouet,Ghazaouet
-9,Port de Marseille,Marseille
-10,Port de Valence,Valence
-11,Port de Gênes,Gênes
-12,Port de Radès,Tunis
+id_port,nom,ville,has_customs_service
+1,Port de Djen Djen,Jijel,f
+2,Port de Skikda,Skikda,f
+3,Port d'Alger,Alger,t
+4,Port d'Oran,Oran,f
+5,Port de Béjaïa,Béjaïa,f
+6,Port d'Annaba,Annaba,f
+7,Port de Mostaganem,Mostaganem,f
+8,Port de Ghazaouet,Ghazaouet,f
+9,Port de Marseille,Marseille,t
+10,Port de Valence,Valence,f
+11,Port de Gênes,Gênes,f
+12,Port de Radès,Tunis,f
