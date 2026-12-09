@@ -11,6 +11,7 @@
 #   column  -> Cassandra 5     (Chapters 4, 5)
 #
 # Typical commands:
+# docker compose -f docker-compose.yml -f docker-compose.kafka.yml --profile sql --profile graph up -d to run everything 
 #   docker compose --profile sql up -d                       # just Postgres
 #   docker compose --profile doc --profile graph up -d       # Mongo + Neo4j
 #   docker compose --profile sql --profile doc \
