@@ -1,0 +1,113 @@
+Database verification results
+Captured: 2026-12-10 12:38:26
+Database: port_capstone
+
+=== Exact physical row counts by public table ===
+     table_name     | row_count 
+--------------------+-----------
+ conteneur_mission  |     87998
+ conteneur          |     82000
+ mission            |     41005
+ frais_portuaire    |      2000
+ reservation_quai   |      1000
+ inspection_douane  |       331
+ capitaine          |        50
+ quai               |        48
+ porte_conteneurs   |        40
+ proprietaire       |        20
+ port               |        12
+ cargo_classique    |        10
+ petrolier          |        10
+ vehicule_transport |         0
+(14 rows)
+
+
+=== RLS-enabled tables and policies ===
+ schemaname | tablename | rowsecurity 
+------------+-----------+-------------
+ public     | conteneur | t
+(1 row)
+
+ schemaname | tablename | policyname |  cmd   |                 roles                 |                           qual                            | with_check 
+------------+-----------+------------+--------+---------------------------------------+-----------------------------------------------------------+------------
+ public     | conteneur | p_interne  | ALL    | {admin_port,agent_douane,logisticien} | true                                                      | true
+ public     | conteneur | p_armateur | SELECT | {armateur}                            | (id_proprietaire IN ( SELECT proprietaire.id_proprietaire+| 
+            |           |            |        |                                       |    FROM proprietaire                                     +| 
+            |           |            |        |                                       |   WHERE (proprietaire.role_bd = CURRENT_USER)))           | 
+(2 rows)
+
+
+=== Effective role privileges ===
+   role_name    | can_read_conteneur | can_insert_conteneur | can_read_mission 
+----------------+--------------------+----------------------+------------------
+ agent_douane   | t                  | f                    | t
+ armateur_atlas | t                  | f                    | f
+ logisticien    | t                  | f                    | t
+(3 rows)
+
+
+=== RLS-visible rows for armateur_atlas ===
+BEGIN
+SET
+  current_user  | visible_containers | visible_owners 
+----------------+--------------------+----------------
+ armateur_atlas |               4101 |              1
+(1 row)
+
+ROLLBACK
+
+=== Single-node query plan and timing ===
+Timing is on.
+Single PostgreSQL node: mission manifest aggregate
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3470.26..3470.27 rows=1 width=72) (actual time=239.395..239.398 rows=1.00 loops=1)
+   Buffers: shared hit=768, temp read=117 written=278
+   ->  HashAggregate  (cost=2307.97..2792.25 rows=38743 width=44) (actual time=198.348..234.433 rows=40711.00 loops=1)
+         Group Key: manifest.id_mission
+         Batches: 5  Memory Usage: 8241kB  Disk Usage: 1576kB
+         Buffers: shared hit=768, temp read=117 written=278
+         ->  Seq Scan on manifest  (cost=0.00..1647.98 rows=87998 width=10) (actual time=0.133..57.380 rows=87998.00 loops=1)
+               Buffers: shared hit=768
+ Planning:
+   Buffers: shared hit=82
+ Planning Time: 1.689 ms
+ Execution Time: 240.121 ms
+(12 rows)
+
+Time: 248.374 ms
+
+=== Citus query plan and timing ===
+Timing is on.
+Citus distributed: mission manifest aggregate
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=750.01..750.02 rows=1 width=72) (actual time=385.454..385.457 rows=1.00 loops=1)
+   Buffers: shared hit=75
+   ->  Custom Scan (Citus Adaptive)  (cost=0.00..0.00 rows=100000 width=72) (actual time=385.317..385.323 rows=32.00 loops=1)
+         Task Count: 32
+         Tuple data received from nodes: 960 bytes
+         Tasks Shown: One of 32
+         ->  Task
+               Tuple data received from node: 30 bytes
+               Node: host=citus-worker-2 port=5432 dbname=port_capstone
+               ->  Aggregate  (cost=110.29..110.30 rows=1 width=72) (actual time=104.492..104.494 rows=1.00 loops=1)
+                     Buffers: shared hit=23
+                     ->  HashAggregate  (cost=70.86..87.29 rows=1314 width=44) (actual time=103.319..104.196 rows=1314.00 loops=1)
+                           Group Key: manifest.id_mission
+                           Batches: 1  Memory Usage: 689kB
+                           Buffers: shared hit=23
+                           ->  Seq Scan on manifest_102023 manifest  (cost=0.00..50.35 rows=2735 width=10) (actual time=0.091..16.411 rows=2735.00 loops=1)
+                                 Buffers: shared hit=23
+                   Planning:
+                     Buffers: shared hit=11
+                   Planning Time: 0.453 ms
+                   Execution Time: 104.577 ms
+         Buffers: shared hit=75
+ Planning:
+   Buffers: shared hit=322
+ Planning Time: 35.337 ms
+ Execution Time: 386.341 ms
+(26 rows)
+
+Time: 462.728 ms

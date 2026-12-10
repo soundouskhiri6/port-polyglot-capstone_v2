@@ -1,6 +1,6 @@
 # Etude de performance PostgreSQL
 
-Les trois requetes avant/apres gardent le meme filtre et les memes colonnes. Le jeu de mesure ajoute 50 000 conteneurs, 25 000 missions et 50 000 associations a la base de la partie A.
+Les trois requetes avant/apres gardent le meme filtre et les memes colonnes. Le jeu de mesure ajoute au minimum 200 000 lignes a la base de la partie A : 80 000 conteneurs, 40 000 missions et 80 000 associations.
 
 ## Protocole
 
@@ -58,3 +58,53 @@ Inscrire les valeurs fournies par `EXPLAIN (ANALYZE, BUFFERS)` apres execution. 
 | Q3 | A mesurer | A mesurer | A mesurer | A mesurer | A completer |
 
 Les index accelerent les lectures ciblees, mais consomment de l'espace et ajoutent du travail aux insertions et mises a jour. Conserver un index uniquement si les mesures et la charge attendue le justifient.
+
+## Bonus Citus : comparaison mono-noeud / distribuee
+
+Le profil `citus` ajoute un coordinateur Citus et deux workers sans remplacer PostgreSQL. Il demarre aussi le service PostgreSQL existant, utilise comme source des donnees. Termine d'abord les etapes 1 et 2 ci-dessus pour que `port_capstone` contienne le jeu de mesure.
+
+Depuis la racine du projet :
+
+1. Demarrer PostgreSQL et le cluster Citus :
+
+   ```powershell
+   docker compose --profile citus up -d
+   ```
+
+2. Verifier que les deux workers sont enregistres :
+
+   ```powershell
+   docker compose --profile citus exec -T citus-coordinator psql -U student -d port_capstone -c "SELECT * FROM citus_get_active_worker_nodes();"
+   ```
+
+3. Creer une copie mono-noeud sans index additionnels. Le script exige au moins 80 000 lignes dans le manifeste :
+
+   ```powershell
+   docker compose --profile citus exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /workspace/citus/02_prepare_single_node.sql
+   ```
+
+4. Copier cette meme table au coordinateur, puis la distribuer par `id_mission` avec `create_distributed_table` :
+
+   ```powershell
+   docker compose --profile citus exec -T citus-coordinator psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /workspace/citus/03_prepare_distributed.sql
+   ```
+
+5. Executer la meme requete mesuree sur chaque copie :
+
+   ```powershell
+   docker compose --profile citus exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /workspace/citus/04_query_single_node.sql
+   docker compose --profile citus exec -T citus-coordinator psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /workspace/citus/05_query_distributed.sql
+   ```
+
+Les scripts retournent `EXPLAIN (ANALYZE, BUFFERS)` et le temps d'execution. Repete chaque requete cinq fois apres une execution de chauffe, puis compare la mediane du temps d'execution et les buffers lus. Les deux copies ont les memes donnees et aucun index additionnel. Le plan Citus doit montrer la repartition des taches entre shards/workers. Avec 80 000 associations et deux workers sur un seul ordinateur, Citus peut etre plus lent a cause du cout de coordination ; rapporte les mesures observees plutot que de supposer un gain.
+
+Pour refaire la comparaison, relance les scripts `02_prepare_single_node.sql` et `03_prepare_distributed.sql`, puis les deux requetes. Ils recreent uniquement le schema de benchmark `citus_benchmark`.
+
+Exemple de mesure locale (87 998 lignes, trois executions de chauffe, puis mediane de cinq mesures) :
+
+| Mode | Temps median (ms) | Plan observe |
+|---|---:|---|
+| PostgreSQL mono-noeud | 81.514 | Seq Scan + HashAggregate |
+| Citus, deux workers | 101.443 | Citus Adaptive, 32 taches distribuees |
+
+Ce resultat montre un surcout d'environ 24 % pour Citus sur cette petite charge et cette machine. Releve tes propres mesures : les temps absolus dependent du materiel, de la charge et du cache.

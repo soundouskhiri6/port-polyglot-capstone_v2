@@ -1,6 +1,7 @@
 -- Donnees supplementaires pour les mesures du composant C.
 -- A executer une seule fois apres le chargement de partA/05_seed.sql.
--- 50 000 conteneurs, 25 000 missions et 50 000 associations.
+-- 80 000 conteneurs, 40 000 missions et 80 000 associations (200 000 lignes).
+-- Les missions sont espacees de deux jours par vehicule et restent hors des donnees de reference.
 
 BEGIN;
 
@@ -33,7 +34,7 @@ source AS (
            ELSE 4
          END AS temperature,
          CASE WHEN i % 23 = 0 THEN 'en_inspection' ELSE 'au_port' END AS statut
-  FROM generate_series(1, 50000) AS series(i)
+  FROM generate_series(1, 80000) AS series(i)
 ),
 inserted AS (
   INSERT INTO conteneur (
@@ -64,10 +65,10 @@ WITH refs AS (
 ),
 source AS (
   SELECT i,
-         timestamptz '2018-01-01 00:00:00+00'
-           + ((i - 1) % 3650) * interval '1 day'
-           + (i % 24) * interval '1 hour' AS depart
-  FROM generate_series(1, 25000) AS series(i)
+         timestamptz '2022-01-01 00:00:00+00'
+           + ((i - 1) / 60) * interval '2 days'
+           + ((i - 1) % 60) * interval '1 minute' AS depart
+  FROM generate_series(1, 40000) AS series(i)
 ),
 inserted AS (
   INSERT INTO mission (
@@ -106,7 +107,25 @@ SELECT containers.id_conteneur,
        NULL
 FROM benchmark_containers AS containers
 JOIN benchmark_missions AS missions
-  ON missions.sequence = ((containers.sequence * 17 - 1) % 25000) + 1;
+  ON missions.sequence = ((containers.sequence * 17 - 1) % 40000) + 1;
+
+DO $$
+DECLARE
+  generated_rows bigint;
+BEGIN
+  SELECT (SELECT count(*) FROM benchmark_containers)
+       + (SELECT count(*) FROM benchmark_missions)
+       + (SELECT count(*)
+          FROM conteneur_mission cm
+          JOIN benchmark_containers bc USING (id_conteneur))
+  INTO generated_rows;
+
+  IF generated_rows < 200000 THEN
+    RAISE EXCEPTION 'Le jeu de mesure contient seulement % lignes ; minimum requis : 200000.',
+      generated_rows;
+  END IF;
+END
+$$;
 
 ANALYZE conteneur;
 ANALYZE mission;
@@ -119,6 +138,13 @@ SELECT 'missions', count(*) FROM benchmark_missions
 UNION ALL
 SELECT 'conteneur_mission', count(*)
 FROM conteneur_mission cm
-JOIN benchmark_containers bc USING (id_conteneur);
+JOIN benchmark_containers bc USING (id_conteneur)
+UNION ALL
+SELECT 'TOTAL',
+       (SELECT count(*) FROM benchmark_containers)
+       + (SELECT count(*) FROM benchmark_missions)
+       + (SELECT count(*)
+          FROM conteneur_mission cm
+          JOIN benchmark_containers bc USING (id_conteneur));
 
 COMMIT;

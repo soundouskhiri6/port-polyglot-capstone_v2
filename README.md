@@ -24,7 +24,7 @@ PostgreSQL is the **backbone** (component A). Neo4j takes **one slice of the sam
 ### Deliverables
 - [ ] Code rebuilds cleanly from `docker compose down -v` → `up`, with a README
 - Slides (10–15) · Oral defense with live demo
-- [ ] Bonus: Citus distribution
+- [x] Bonus: Citus distribution
 ### Final table list (11 tables + 3 child tables)
 
 ---
