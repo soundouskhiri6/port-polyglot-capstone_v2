@@ -22,10 +22,22 @@ PostgreSQL is the **backbone** (component A). Neo4j takes **one slice of the sam
 > **One system, one domain.** The Neo4j graph is *derived from* the PostgreSQL data (export → CSV → `LOAD CSV`). We never invent a second dataset.
 
 ### Deliverables
-- [ ] Code rebuilds cleanly from `docker compose down -v` → `up`, with a README
+- [x] Code rebuilds cleanly from `docker compose down -v` → `up`, with a README
+- [x] Component A: PostgreSQL schema, procedures, triggers, views, security and tests
+- [x] Component B: PostgreSQL-to-Neo4j export and graph queries
+- [x] Component C: PostgreSQL indexing measurements and Citus bonus
 - Slides (10–15) · Oral defense with live demo
-- [x] Bonus: Citus distribution
+- [x] Bonus: Citus mono-node/distributed comparison
 ### Final table list (11 tables + 3 child tables)
+
+### Current implementation status
+
+| Component | Status | Main files |
+|---|---|---|
+| A — PostgreSQL | Implemented and tested | `postgres_neo4j/partA/`, `postgres/initdb/10_port_capstone.sh` |
+| B — Neo4j polyglot persistence | Implemented and tested | `neo4j/import/`, `scripts/export_neo4j.sql` |
+| C — SQL tuning | Implemented | `performance/01_queries_before.sql`, `performance/02_indexes.sql`, `performance/03_queries_after.sql` |
+| Citus bonus | Implemented | `citus/`, `docker-compose.yml` |
 
 ---
 
@@ -74,13 +86,17 @@ port-polyglot-capstone/
 │   ├── 02_indexes.sql
 │   ├── 03_queries_after.sql
 │   └── results.md              # before/after table + trade-off
+├── citus/
+│   ├── 02_prepare_single_node.sql
+│   ├── 03_prepare_distributed.sql
+│   ├── 04_query_single_node.sql
+│   └── 05_query_distributed.sql
 ├── neo4j/
 │   ├── export_from_postgres.sql    # \copy ... TO CSV
 │   ├── 01_constraints.cypher
 │   ├── 02_load.cypher              # LOAD CSV
 │   ├── 03_queries.cypher           # the 5+ queries
 │   └── JUSTIFICATION.md            # half-page
-├── citus/                      # bonus
 ├── tests/
 │   └── concurrency_demo.md     # the two-terminal booking demo, step by step
 ├── docs/
@@ -118,6 +134,80 @@ docker compose --profile sql --profile graph exec -T postgres psql -v ON_ERROR_S
 
 The roles are non-login permission groups. In a local `psql` session connected as `student`, try `SET ROLE armateur_atlas; SELECT DISTINCT id_proprietaire FROM conteneur;` to see row-level filtering, or `SET ROLE armateur_atlas; SELECT * FROM mission;` to verify access is denied. Use `RESET ROLE` between examples. The demo credentials in `docker-compose.yml` are for local coursework only.
 
+## Part C: PostgreSQL indexing and Citus
+
+### 1. Build and load the measurement data
+
+Start PostgreSQL and load Components A and B:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\postgres_neo4j\run_a_b.ps1
+```
+
+Generate the benchmark volume once. The script adds 80,000 containers, 40,000 missions and 80,000 manifest associations:
+
+```powershell
+docker compose --profile sql exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /workspace/scripts/generate_data.sql
+docker compose --profile sql cp .\performance postgres:/tmp/performance
+```
+
+### 2. Compare plans before and after indexing
+
+Measure the three queries without the Part C indexes:
+
+```powershell
+docker compose --profile sql exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /tmp/performance/01_queries_before.sql
+```
+
+Create the indexes, update statistics, and rerun the exact same queries:
+
+```powershell
+docker compose --profile sql exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /tmp/performance/02_indexes.sql
+docker compose --profile sql exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /tmp/performance/03_queries_after.sql
+```
+
+The benchmark covers:
+
+| Query | Workload | Added index |
+|---|---|---|
+| Q1 | Reefer containers at port in a target-temperature range | Partial covering B-tree index |
+| Q2 | Finished missions arriving at a port during a date range | Composite covering B-tree index |
+| Q3 | Container manifest for the latest mission | Composite B-tree index on `(id_mission, id_conteneur)` |
+
+Record the median `Execution Time` and `Buffers` values from `EXPLAIN (ANALYZE, BUFFERS)` in [performance/results.md](./performance/results.md). Warm the database, run repeated captures, and keep the same row volume for a fair before/after comparison.
+
+### 3. Citus bonus: mono-node versus distributed
+
+Start the PostgreSQL and Citus services:
+
+```powershell
+docker compose --profile citus up -d
+```
+
+Verify the two Citus workers:
+
+```powershell
+docker compose --profile citus exec -T citus-coordinator psql -U student -d port_capstone -c "SELECT * FROM citus_get_active_worker_nodes();"
+```
+
+Prepare and measure each copy:
+
+```powershell
+docker compose --profile citus exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /workspace/citus/02_prepare_single_node.sql
+docker compose --profile citus exec -T citus-coordinator psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /workspace/citus/03_prepare_distributed.sql
+
+docker compose --profile citus exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /workspace/citus/04_query_single_node.sql
+docker compose --profile citus exec -T citus-coordinator psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /workspace/citus/05_query_distributed.sql
+```
+
+The Citus comparison reported locally for 87,998 manifest rows was approximately 240 ms on one PostgreSQL node and 386 ms on the Citus coordinator. The distributed plan used 32 adaptive tasks across shards. Citus was slower on this small laptop-scale dataset because of coordination overhead. Capture fresh measurements on the presentation machine rather than treating those example values as universal results.
+
+Stop the lab without deleting data:
+
+```powershell
+docker compose --profile sql --profile graph --profile citus down
+```
+
 
 ### 3.4 Daily Git workflow (everyone)
 ```bash
@@ -128,59 +218,3 @@ git add postgres/initdb/01_schema.sql
 git commit -m "A: add port, quai, conteneur tables with constraints"
 git push -u origin feat/a-schema
 ```
-
-# Parts A + B: old notes (use the current instructions above)
-
-<!--
-
-Put the `part_ab` folder next to `docker-compose.yml` (port-polyglot-capstone/part_ab).
-It does not overwrite your existing files.
-
-## Run (PowerShell, Docker Desktop started)
-    cd "C:\Users\ZY LAPTOP\Desktop\port_polyglot_capston\port-polyglot-capstone"
-    powershell -ExecutionPolicy Bypass -File .\part_ab\run_a_b.ps1
-
-The script drops and recreates only the database `port_capstone`, then loads Neo4j.
-Assumptions: compose services are named `postgres` and `neo4j`; Neo4j login comes from NEO4J_AUTH.
-
-## Show Part A
-    docker compose cp part_ab postgres:/tmp/part_ab
-    docker compose exec postgres sh -c 'psql -U ${POSTGRES_USER:-postgres} -d port_capstone -f /tmp/part_ab/partA/06_tests.sql'
-The ERROR lines announced in the output are intentional (they prove the protections work).
-
-## Concurrency demo (two terminals)
-Open psql in both:
-    docker compose exec postgres sh -c 'psql -U ${POSTGRES_USER:-postgres} -d port_capstone'
-
-    -- Terminal 1
-    BEGIN;
-    CALL reserver_quai(1, 1, '2027-01-01', '2027-01-02');
-    -- Terminal 2 (blocks)
-    CALL reserver_quai(1, 2, '2027-01-01', '2027-01-02');
-    -- Terminal 1
-    COMMIT;
-    -- Terminal 2 now shows: ERROR: Quai 1 deja reserve sur ce creneau
-Before repeating: DELETE FROM reservation_quai WHERE date_debut >= '2027-01-01';
-
-## Show Part B
-Open http://localhost:7474 (if that port is mapped), then paste the lines of
-`partB/04_queries.cypher` (run the three :param lines first).
-
-## Clean rebuild
-    docker compose --profile sql --profile graph down -v    # WIPES all data of these lab services
-    powershell -ExecutionPolicy Bypass -File .\part_ab\run_a_b.ps1
-
-## Expected counts
-PostgreSQL: 2000 conteneurs, 1000 missions, 7998 conteneur_mission.
-Neo4j nodes: Conteneur 2000, Mission 1000, Navire 60, Port 12, Proprietaire 20.
-Relationships: A_TRANSPORTE 7998, A_VISITE 15996, APPARTIENT_A 2000,
-A_UTILISE / A_PARTI_DE / A_ARRIVE_A 1000 each.
-
-## Tested / not tested
-- Part A SQL, CSV export, concurrency demo: run on PostgreSQL 18.3.
-- Cypher: syntax checked only, never executed on a Neo4j server.
-- run_a_b.ps1 and your docker-compose.yml: not run.
-
-## Not included yet (Part C)
-The Q1, Q2 and Q3 indexes are deliberately absent: measure with EXPLAIN (ANALYZE, BUFFERS) first.
--->
