@@ -34,3 +34,12 @@ EXPLAIN (ANALYZE, BUFFERS)
 SELECT id_conteneur, code_iso
 FROM conteneur
 WHERE matieres_dangereuses @> ARRAY['toxique']::text[];
+
+\echo 'Q5 - Prochaine mission au depart du port 1'
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id_mission, id_port_arrivee, date_depart
+FROM mission
+WHERE id_port_depart = 1
+  AND date_depart > timestamptz '2026-01-01 00:00:00+00'
+ORDER BY date_depart, id_mission
+LIMIT 1;

@@ -47,10 +47,15 @@ Pour refaire une mesure propre, recreer la base avec `run_a_b.ps1`, puis reprend
 | Q2 | Missions terminees arrivees au port 3 pendant une semaine | Index composite sur le port d'arrivee et la date prevue |
 | Q3 | Conteneurs associes a une mission | Index sur `conteneur_mission(id_mission, id_conteneur)` |
 | Q4 | Conteneurs dont le tableau `matieres_dangereuses` contient `toxique` | Index GIN sur le tableau `matieres_dangereuses` |
+| Q5 | Prochaine mission au depart d'un port, apres une date donnee | Index B-tree sur `(id_port_depart, date_depart, id_mission)`, correspondant au filtre et a l'ordre |
+
+L'index BRIN sur `mission(date_depart)` est destine aux scans de plages temporelles larges lorsque les lignes restent physiquement proches de l'ordre des dates. Le B-tree de Q5 convient mieux a une recherche selective par port qui doit retourner la premiere mission. Les tableaux de services des ports ne recoivent pas d'index GIN ici : la table `port` est petite, et aucun benchmark de recherche sur ces services n'est defini.
 
 ## Releves
 
-Mesures locales capturees le 2026-12-15 avec PostgreSQL 18, sur 82 000 conteneurs, 41 005 missions et 87 998 associations. Chaque valeur est la mediane de cinq executions apres une execution de chauffe ; les buffers indiquent le total `shared hit + read` du plan racine. Q4 retourne 245 lignes. Les temps dependent du materiel, de la charge et du cache ; refaire les mesures dans son propre environnement.
+Mesures locales capturees le 2026-12-15 avec PostgreSQL 18, sur 82 000 conteneurs, 41 005 missions et 87 998 associations. Chaque valeur est la mediane de cinq executions apres une execution de chauffe ; les buffers indiquent le total `shared hit + read` du plan racine. Q4 retourne 245 lignes.
+
+Q5 a ete mesuree dans une table temporaire de 41 005 missions (1 005 missions de reference et 40 000 generees selon le meme schema temporel que le jeu de mesure) afin de ne pas modifier la base persistante. L'index a ete cree dans la meme transaction puis annulee. Pour Q5, les buffers sont `local hit + read`, car la table temporaire utilise les buffers locaux PostgreSQL ; ils ne sont donc pas directement comparables aux buffers partages de Q1-Q4. Les valeurs sont des medianes apres une chauffe et cinq executions mesurees. Les temps dependent du materiel, de la charge et du cache ; refaire les mesures dans son propre environnement.
 
 | Requete | Temps avant (ms) | Temps apres (ms) | Buffers avant | Buffers apres | Plan avant -> apres |
 |---|---:|---:|---:|---:|---|
@@ -58,6 +63,7 @@ Mesures locales capturees le 2026-12-15 avec PostgreSQL 18, sur 82 000 conteneur
 | Q2 | 8.626 | 0.082 | 469 | 4 | Seq Scan + Sort -> Index Only Scan |
 | Q3 | 12.104 | 0.361 | 751 | 12 | Seq Scan + Sort -> Index Scan |
 | Q4 | 33.955 | 2.531 | 1387 | 235 | Seq Scan -> Bitmap Heap Scan + GIN Bitmap Index Scan |
+| Q5 | 6.661 | 0.059 | 470 | 3 | Seq Scan + Sort -> Index Scan |
 
 Les index accelerent les lectures ciblees, mais consomment de l'espace et ajoutent du travail aux insertions et mises a jour. Conserver un index uniquement si les mesures et la charge attendue le justifient.
 

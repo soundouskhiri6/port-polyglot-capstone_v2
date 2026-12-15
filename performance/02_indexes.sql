@@ -6,6 +6,8 @@ WHERE is_frigorifique
 CREATE INDEX IF NOT EXISTS idx_mission_arrivee_date ON mission (id_port_arrivee, date_arrivee_prevue) INCLUDE (id_mission, id_vehicule, id_port_depart, statut);
 -- Composite B-tree index for Q3 (manifest lookup & ordering)
 CREATE INDEX IF NOT EXISTS idx_conteneur_mission_mission ON conteneur_mission (id_mission, id_conteneur);
+-- B-tree index for finding the next mission leaving a port (seed route lookup)
+CREATE INDEX IF NOT EXISTS idx_mission_depart_port_date ON mission (id_port_depart, date_depart, id_mission);
 -- Additional B-tree indexes for prefix/status/FK filtering
 CREATE INDEX IF NOT EXISTS idx_conteneur_code_iso_btree ON conteneur (code_iso);
 CREATE INDEX IF NOT EXISTS idx_mission_statut_depart_btree ON mission (statut, date_depart);
