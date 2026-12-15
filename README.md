@@ -153,7 +153,7 @@ docker compose --profile sql cp .\performance postgres:/tmp/performance
 
 ### 2. Compare plans before and after indexing
 
-Measure the three queries without the Part C indexes:
+Measure the four queries without the Part C indexes:
 
 ```powershell
 docker compose --profile sql exec -T postgres psql -v ON_ERROR_STOP=1 -U student -d port_capstone -f /tmp/performance/01_queries_before.sql
@@ -173,8 +173,9 @@ The benchmark covers:
 | Q1 | Reefer containers at port in a target-temperature range | Partial covering B-tree index |
 | Q2 | Finished missions arriving at a port during a date range | Composite covering B-tree index |
 | Q3 | Container manifest for the latest mission | Composite B-tree index on `(id_mission, id_conteneur)` |
+| Q4 | Containers whose hazardous-material array contains `toxique` | GIN index on `matieres_dangereuses` (`text[]`) |
 
-Record the median `Execution Time` and `Buffers` values from `EXPLAIN (ANALYZE, BUFFERS)` in [performance/results.md](./performance/results.md). Warm the database, run repeated captures, and keep the same row volume for a fair before/after comparison.
+The [performance results](./performance/results.md) include a local before/after capture. For your own comparison, record the median `Execution Time` and shared buffer counts from `EXPLAIN (ANALYZE, BUFFERS)`, warm the database, run repeated captures, and keep the same row volume before and after.
 
 ### 3. Citus bonus: mono-node versus distributed
 

@@ -39,13 +39,16 @@ source AS (
 inserted AS (
   INSERT INTO conteneur (
     code_iso, id_proprietaire, is_frigorifique, temp_cible, dimensions,
-    poids_max_kg, poids_actuel_kg, statut
+    matieres_dangereuses, poids_max_kg, poids_actuel_kg, statut
   )
   SELECT 'PFXX' || lpad(source.i::text, 7, '0'),
          refs.proprietaires[((source.i - 1) % cardinality(refs.proprietaires)) + 1],
          source.is_reefer,
          source.temperature,
          ROW(6.06, 2.44, 2.59)::dimensions_t,
+         CASE WHEN source.i % 100 = 0
+              THEN ARRAY[(ARRAY['inflammable','corrosif','toxique','gaz'])[1 + (source.i / 100) % 4]]
+              ELSE '{}'::text[] END,
          30480,
          1000 + (source.i % 28000),
          source.statut

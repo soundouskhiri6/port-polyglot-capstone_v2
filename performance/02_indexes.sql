@@ -10,9 +10,9 @@ CREATE INDEX IF NOT EXISTS idx_conteneur_mission_mission ON conteneur_mission (i
 CREATE INDEX IF NOT EXISTS idx_conteneur_code_iso_btree ON conteneur (code_iso);
 CREATE INDEX IF NOT EXISTS idx_mission_statut_depart_btree ON mission (statut, date_depart);
 CREATE INDEX IF NOT EXISTS idx_conteneur_mission_id_conteneur_btree ON conteneur_mission (id_conteneur);
--- GIN trigram index for fast substring/wildcard searches on ISO container codes
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
-CREATE INDEX IF NOT EXISTS idx_conteneur_code_iso_gin_trgm ON conteneur USING gin (code_iso gin_trgm_ops);
+-- GIN array index for containment searches on hazardous materials
+CREATE INDEX IF NOT EXISTS idx_conteneur_matieres_dangereuses_gin
+  ON conteneur USING gin (matieres_dangereuses);
 -- BRIN index for append-ordered / time-clustered mission timestamps
 CREATE INDEX IF NOT EXISTS idx_mission_date_depart_brin ON mission USING brin (date_depart) WITH (pages_per_range = 32);
 ANALYZE conteneur;

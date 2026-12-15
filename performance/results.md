@@ -46,16 +46,18 @@ Pour refaire une mesure propre, recreer la base avec `run_a_b.ps1`, puis reprend
 | Q1 | Conteneurs frigorifiques au port, temperature cible entre -20 et -15 °C | Index partiel sur la temperature, incluant les colonnes affichees |
 | Q2 | Missions terminees arrivees au port 3 pendant une semaine | Index composite sur le port d'arrivee et la date prevue |
 | Q3 | Conteneurs associes a une mission | Index sur `conteneur_mission(id_mission, id_conteneur)` |
+| Q4 | Conteneurs dont le tableau `matieres_dangereuses` contient `toxique` | Index GIN sur le tableau `matieres_dangereuses` |
 
 ## Releves
 
-Inscrire les valeurs fournies par `EXPLAIN (ANALYZE, BUFFERS)` apres execution. Ne pas comparer des executions si la taille des donnees, la version de PostgreSQL ou les parametres du conteneur ont change.
+Mesures locales capturees le 2026-12-15 avec PostgreSQL 18, sur 82 000 conteneurs, 41 005 missions et 87 998 associations. Chaque valeur est la mediane de cinq executions apres une execution de chauffe ; les buffers indiquent le total `shared hit + read` du plan racine. Q4 retourne 245 lignes. Les temps dependent du materiel, de la charge et du cache ; refaire les mesures dans son propre environnement.
 
-| Requete | Temps avant (ms) | Temps apres (ms) | Buffers avant | Buffers apres | Plan observe |
+| Requete | Temps avant (ms) | Temps apres (ms) | Buffers avant | Buffers apres | Plan avant -> apres |
 |---|---:|---:|---:|---:|---|
-| Q1 | A mesurer | A mesurer | A mesurer | A mesurer | A completer |
-| Q2 | A mesurer | A mesurer | A mesurer | A mesurer | A completer |
-| Q3 | A mesurer | A mesurer | A mesurer | A mesurer | A completer |
+| Q1 | 30.238 | 0.366 | 1393 | 28 | Seq Scan + Sort -> Index Only Scan |
+| Q2 | 8.626 | 0.082 | 469 | 4 | Seq Scan + Sort -> Index Only Scan |
+| Q3 | 12.104 | 0.361 | 751 | 12 | Seq Scan + Sort -> Index Scan |
+| Q4 | 33.955 | 2.531 | 1387 | 235 | Seq Scan -> Bitmap Heap Scan + GIN Bitmap Index Scan |
 
 Les index accelerent les lectures ciblees, mais consomment de l'espace et ajoutent du travail aux insertions et mises a jour. Conserver un index uniquement si les mesures et la charge attendue le justifient.
 

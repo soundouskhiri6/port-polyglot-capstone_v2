@@ -28,3 +28,9 @@ FROM conteneur_mission AS cm
 JOIN conteneur AS c USING (id_conteneur)
 WHERE cm.id_mission = (SELECT max(id_mission) FROM mission)
 ORDER BY cm.id_conteneur;
+
+\echo 'Q4 - Conteneurs contenant une matiere dangereuse toxique'
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id_conteneur, code_iso
+FROM conteneur
+WHERE matieres_dangereuses @> ARRAY['toxique']::text[];
