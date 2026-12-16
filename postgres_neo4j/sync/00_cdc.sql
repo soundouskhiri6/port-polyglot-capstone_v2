@@ -47,7 +47,7 @@ SELECT unnest(
             'vehicule_transport',
             'conteneur',
             'mission',
-            'mission_conteneur'
+            'conteneur_mission'
         ]
     )
 UNION

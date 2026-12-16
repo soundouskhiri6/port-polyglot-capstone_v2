@@ -217,7 +217,7 @@ def apply(tx, ev):
         conteneur(tx, op, d)
     elif t == "mission":
         mission(tx, op, d)
-    elif t == "mission_conteneur":
+    elif t == "conteneur_mission":
         transport(tx, op, d)
     else:
         logging.warning("unknown table %s", t)

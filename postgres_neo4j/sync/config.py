@@ -6,7 +6,7 @@ load_dotenv()
 PG = dict(
     host=os.getenv("PGHOST", "localhost"),
     port=int(os.getenv("PGPORT", "5432")),
-    dbname=os.getenv("POSTGRES_DB", "advdb"),
+    dbname=os.getenv("POSTGRES_DB", "port_capstone"),
     user=os.getenv("POSTGRES_USER", "student"),
     password=os.getenv("POSTGRES_PASSWORD", "student"),
 )
@@ -28,5 +28,5 @@ TABLES = [
     "vehicule_transport",
     "conteneur",
     "mission",
-    "mission_conteneur",
+    "conteneur_mission",
 ]
